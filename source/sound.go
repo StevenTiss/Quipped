@@ -25,10 +25,18 @@ type clipTrack struct {
 type clipAudio struct {
 	Mixed  bool        `json:"mixed"`  // track 0 already holds every other track
 	Tracks []clipTrack `json:"tracks"` // the ones that can be adjusted
+
+	Width    int     `json:"width"`
+	Height   int     `json:"height"`
+	FPS      float64 `json:"fps"`
+	Duration float64 `json:"duration"`
 }
 
 var (
 	streamLine  = regexp.MustCompile(`^\s*Stream #0:\d+.*?: (\w+): `)
+	sizePart    = regexp.MustCompile(`, (\d{2,5})x(\d{2,5})\b`)
+	ratePart    = regexp.MustCompile(`, ([\d.]+) fps`)
+	lengthPart  = regexp.MustCompile(`Duration: (\d+):(\d+):([\d.]+)`)
 	handlerLine = regexp.MustCompile(`^\s*handler_name\s*: (.*)$`)
 )
 
@@ -53,6 +61,21 @@ func parseSound(text string) clipAudio {
 		}
 	}
 	a := clipAudio{Tracks: []clipTrack{}}
+	num := func(s string) float64 { v, _ := strconv.ParseFloat(s, 64); return v }
+	if m := lengthPart.FindStringSubmatch(text); m != nil {
+		a.Duration = num(m[1])*3600 + num(m[2])*60 + num(m[3])
+	}
+	for _, l := range strings.Split(text, "\n") {
+		if strings.Contains(l, ": Video: ") {
+			if m := sizePart.FindStringSubmatch(l); m != nil {
+				a.Width, a.Height = int(num(m[1])), int(num(m[2]))
+			}
+			if m := ratePart.FindStringSubmatch(l); m != nil {
+				a.FPS = num(m[1])
+			}
+			break
+		}
+	}
 	a.Mixed = len(names) > 1 && names[0] == mixName
 	for i, n := range names {
 		if i == 0 && a.Mixed {

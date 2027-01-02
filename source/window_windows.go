@@ -316,8 +316,13 @@ func (r rect) grown(width, height int32, last, work rect) rect {
 func toTray(h uintptr) {
 	pShowAsync.Call(h, 0)
 	window.trayed = time.Now()
+	trayTip()
+}
+
+// trayTip explains, just once, where the app went.
+func trayTip() {
 	tip := filepath.Join(filepath.Dir(app.cfgPath), "tray-tip-shown")
-	if _, err := os.Stat(tip); err != nil { // explain it once
+	if _, err := os.Stat(tip); err != nil {
 		os.WriteFile(tip, nil, 0o644)
 		app.balloon("Quipped is still running", "It's in the system tray. Click the icon to bring it back.")
 	}
@@ -350,7 +355,9 @@ func closeWindow() {
 var parked atomic.Bool
 
 // pageClosed runs when the page goes away. That's the X, unless Quipped
-// closed it to save memory, or it was only a reload and is soon back.
+// closed it to save memory, or it was only a reload and is soon back. The X
+// can't be stopped from closing the browser's window, but Quipped itself stays
+// in the tray, if that's on, and its icon opens a new window.
 func pageClosed(page string) {
 	if parked.Swap(false) {
 		leftTray()
@@ -364,6 +371,11 @@ func pageClosed(page string) {
 				return
 			}
 			if i >= 6 && findWindow() == 0 {
+				if app.live.Load().(liveSettings).cfg.MinimizeToTray {
+					leftTray() // there's no hidden window to bring back
+					trayTip()
+					return
+				}
 				log.Print("window closed: quitting")
 				pPostMessage.Call(app.hwnd, 0x0010, 0, 0)
 				return

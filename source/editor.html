@@ -28,11 +28,9 @@ header{grid-area:top;display:flex;align-items:center;gap:8px;padding:10px 16px;b
 #line{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 10px;white-space:nowrap}
 #state b{font-weight:600;line-height:1.3}
 #state #use{overflow:visible;cursor:help}
-#use i{font-style:normal}
 #line{position:relative}
 #tip{position:absolute;top:calc(100% + 6px);left:0;z-index:20;width:max-content;max-width:min(400px,90vw);padding:10px 12px;background:var(--raise);border:1px solid #4a4d55;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:12.5px;line-height:1.45;white-space:pre-wrap;visibility:hidden;opacity:0;transition:opacity .1s;pointer-events:none}
 #use:hover+#tip,#use:focus-visible+#tip{visibility:visible;opacity:1;transition-delay:.25s}
-#use .slow{color:#ffc46b;font-weight:600}
 #state span{display:block;color:var(--dim);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #state span.bad{color:#ff9aa3}
 aside{background:var(--panel);display:flex;flex-direction:column;min-height:0}
@@ -57,7 +55,7 @@ aside h1{font-size:14px;font-weight:600;padding:12px 14px 8px}
 #micDevice:disabled{opacity:.45}
 #splitnote{font-size:12px;color:#ffc46b;margin:-4px 0 0 23px}
 #sound{gap:6px 16px;justify-content:center}
-#sound:empty{display:none}
+#sound:empty:not([style*=min-height]){display:none}
 #sound label{display:flex;flex-direction:column;align-items:center;gap:1px;width:116px;color:var(--text)}
 #sound label span:first-child{max-width:100%;overflow:hidden;text-overflow:ellipsis}
 #sound input{width:100%;padding:0;accent-color:var(--red);background:none;border:0}
@@ -86,9 +84,13 @@ dialog p{color:var(--dim)}
 dialog pre{white-space:pre-wrap;overflow-wrap:anywhere;background:var(--bg);border-radius:5px;padding:10px;margin-top:10px;max-height:220px;overflow:auto;font:12px/1.45 Consolas,monospace;user-select:text}
 dialog .row{justify-content:flex-end;margin-top:16px}
 #list{list-style:none;padding:5px 8px 8px;overflow-y:auto;flex:1}
-#list button{display:block;width:100%;text-align:left;border-color:transparent;background:none;padding:6px;margin-bottom:4px;white-space:normal}
-#list button:hover{background:var(--raise)}
-#list button[aria-current=true]{background:var(--raise);border-color:var(--red)}
+#list li{position:relative}
+#list .add{position:absolute;right:11px;top:11px;width:26px;height:26px;padding:0;margin:0;display:grid;place-items:center;font-size:17px;line-height:1;text-align:center;background:rgba(27,28,31,.85);border:1px solid #6a6d76;opacity:0}
+#list li:hover .add,#list .add:focus-visible{opacity:1}
+#list .add:hover{background:var(--redbg)}
+#list [data-name]{display:block;width:100%;text-align:left;border-color:transparent;background:none;padding:6px;margin-bottom:4px;white-space:normal}
+#list [data-name]:hover{background:var(--raise)}
+#list [aria-current=true]{background:var(--raise);border-color:var(--red)}
 #list img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:3px;background:#111;margin-bottom:5px}
 #list b{display:block;font-weight:500;font-size:13px;overflow-wrap:anywhere}
 #list small{color:var(--dim);font-size:12px}
@@ -100,18 +102,67 @@ video{width:100%;height:100%;min-height:0;object-fit:contain;display:block}
 .gap{flex:1}
 .num{font-variant-numeric:tabular-nums}
 #play{min-width:74px}
-#track{position:relative;height:60px;margin:0 10px;touch-action:none;cursor:pointer;user-select:none}
+#tracks{position:relative;margin:0 10px;touch-action:none;cursor:pointer;user-select:none}
+/* An empty track is a faint strip of film. With a clip on it, it is plain. */
+#tracks{--tall:60px}
+@media (max-height:879px){#tracks{--tall:48px}}
+#track,.lane{position:relative;height:var(--tall);border-radius:4px;background:#232428}
+.lane:not(:has(.piece)){background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9'><rect x='4' y='2' width='7' height='5' rx='1.3' fill='%2333353b'/></svg>") 0 0 repeat-x,url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='9'><rect x='4' y='2' width='7' height='5' rx='1.3' fill='%2333353b'/></svg>") 0 100% repeat-x,#212226}
+.lane{margin-bottom:5px}
+#tracks:not(.many) .lane{margin:0 -12px 5px} /* as wide as the main track with its handles */
+.lane.low{margin:0}
+/* The name is printed on the film until the track has a clip. */
+.lane::before{content:"Track " attr(data-n);position:absolute;inset:9px 0;display:grid;place-items:center;color:#a9acb4;font-size:12px;pointer-events:none;background:repeating-linear-gradient(90deg,#1e1f22 0 1px,#26272b 1px 78px)}
+.lane:has(.piece)::before{content:none}
+#tracks.inviting .lane:not(:has(.piece))::before{content:"Drop on track " attr(data-n)}
+#tracks.inviting .lane{background-color:#2f3137}
+#tracks.inviting .lane::before{background:repeating-linear-gradient(90deg,#26272b 0 1px,#33353c 1px 78px)}
+#ghost{position:absolute;background:rgba(138,180,255,.22);border:2px solid #8ab4ff;border-radius:4px;pointer-events:none;z-index:3}
+.piece{z-index:0;position:absolute;top:0;bottom:0;min-width:3px;border-radius:4px;background:#111;box-shadow:inset 0 0 0 1px #555862;cursor:grab}
+.piece .film{position:absolute;inset:0;display:flex;border-radius:4px;overflow:hidden;opacity:var(--see)}
+.reel{position:absolute;top:0;bottom:0}
+.reel img{position:absolute;top:0;height:100%;object-fit:cover;pointer-events:none}
+.behind{position:absolute;inset:0;overflow:hidden;border-radius:4px;opacity:.28;pointer-events:none}
+.behind>div{position:absolute;top:0;bottom:0;overflow:hidden}
+.piece span{position:absolute;left:0;right:0;top:0;padding:0 12px;font-size:11px;line-height:15px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;background:rgba(18,18,20,.72);border-radius:4px 4px 0 0;pointer-events:none}
+.piece .fade{position:absolute;top:0;bottom:0;left:0;background:linear-gradient(to bottom right,rgba(18,18,20,.9) 49.5%,transparent 50.5%);pointer-events:none}
+.piece .fade.late{left:auto;right:0;background:linear-gradient(to bottom left,rgba(18,18,20,.9) 49.5%,transparent 50.5%)}
+.piece::after{content:"";position:absolute;inset:0;border-radius:4px;pointer-events:none;box-shadow:inset 0 0 0 1px #1b1c1f}
+.piece.sel{z-index:1}
+.piece.sel::after{border-radius:0;box-shadow:inset 0 3px var(--red),inset 0 -3px var(--red)}
+.piece .grip{width:8px;opacity:0}
+.piece .grip::after{inset:30% 3px}
+.piece .grip.in{left:0;border-radius:4px 0 0 4px}
+.piece .grip.out{right:0;border-radius:0 4px 4px 0}
+/* The handles stand just outside the clip, so the white line stays inside them. */
+.piece.sel .grip{opacity:1;width:10px}
+.piece.sel .grip.in{left:-10px}
+.piece.sel .grip.out{right:-10px}
+.piece.sel .film{border-radius:0}
+#tracks.moving,#tracks.moving *{cursor:grabbing!important}
+#tracks.moving .grip{cursor:ew-resize!important}
+#stage{container-type:size}
+#stage>*{grid-area:1/1}
+#stack{position:relative;background:#000;width:min(100cqw,100cqh*var(--w,16)/var(--h,9));aspect-ratio:var(--w,16)/var(--h,9);overflow:hidden;isolation:isolate}
+#stack video{position:absolute;inset:0;background:#000;visibility:hidden}
+#sel em,.piece em{position:absolute;right:5px;bottom:4px;padding:0 5px;border-radius:3px;background:rgba(18,18,20,.78);color:var(--text);font-size:11px;font-style:normal;line-height:16px;pointer-events:none}
+.piece em{bottom:5px}
+#piece{justify-content:center;gap:4px 18px}
+#piece input[type=range]{width:110px;padding:0;accent-color:var(--red);background:none;border:0}
+#piece input[type=number]{width:58px;padding:4px 6px}
+#piece :disabled{opacity:.45}
+#opacityv{display:inline-block;width:34px}
 #film{position:absolute;inset:0;display:flex;border-radius:4px;overflow:hidden;background:#111}
 #film img{flex:1;min-width:0;height:100%;object-fit:cover;pointer-events:none}
 .shade{position:absolute;top:0;bottom:0;background:rgba(18,18,20,.76);pointer-events:none}
 #sel{position:absolute;top:0;bottom:0;border:solid var(--red);border-width:3px 0;pointer-events:none}
 #track.cut #sel{pointer-events:auto;cursor:grab}
 #track.moving,#track.moving *{cursor:grabbing!important}
-.grip{position:absolute;top:0;bottom:0;width:12px;background:var(--red);cursor:ew-resize;touch-action:none}
-.grip::after{content:"";position:absolute;inset:20px 5px;background:#fff}
+.grip{z-index:2;position:absolute;top:0;bottom:0;width:12px;background:var(--red);cursor:ew-resize;touch-action:none}
+.grip::after{content:"";position:absolute;inset:32% 5px;background:#fff}
 #in{transform:translateX(-12px);border-radius:4px 0 0 4px}
 #out{border-radius:0 4px 4px 0}
-#head{position:absolute;top:-5px;bottom:-5px;width:2px;margin-left:-1px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6);cursor:ew-resize}
+#head{z-index:1;position:absolute;top:-5px;bottom:-5px;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6);cursor:ew-resize}
 #head::before{content:"";position:absolute;inset:0 -7px}
 label{color:var(--dim);font-size:13px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 input,select{background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:6px 8px;color:var(--text)}
@@ -126,7 +177,7 @@ input.time{width:62px;text-align:center}
 #msg{min-height:20px;font-size:13px;color:var(--dim)}
 #msg.bad{color:#ff9aa3}
 #last{flex-wrap:nowrap;align-items:flex-start}
-#msg{flex:1;padding-top:6px}
+#msg{flex:1;padding-top:6px;min-height:43px} /* room for the longest tips, so messages don't move anything */
 #last progress{margin-top:13px}
 #outbox{display:flex;align-items:center;gap:6px;flex:none}
 #outbox label{cursor:default;user-select:none}
@@ -145,13 +196,14 @@ progress{flex:1;height:8px;accent-color:var(--red)}
   .f{grid-template-columns:84px minmax(0,1fr)}
   .apply{font-size:12px}
   .name{min-width:150px}
+  #msg{min-height:61px}
 }
 </style>
 </head>
 <body>
 <header>
   <div id="dot"></div>
-  <div id="state"><div id="line"><b id="status">Starting…</b><span id="use" class="num" tabindex="0" aria-describedby="tip" hidden><i id="mb"></i><i id="rate"></i></span><div id="tip" class="num" role="tooltip"></div></div><span id="hint" role="status"></span></div>
+  <div id="state"><div id="line"><b id="status">Starting…</b><span id="use" class="num" tabindex="0" aria-describedby="tip" hidden></span><div id="tip" class="num" role="tooltip">What Quipped and its recorder are using, not counting this window.</div></div><span id="hint" role="status"></span></div>
   <button id="toggle">Stop buffering</button>
   <button class="main" id="saveclip">Save clip now</button>
 </header>
@@ -159,22 +211,35 @@ progress{flex:1;height:8px;accent-color:var(--red)}
 <dialog id="failed"><h2>The update didn’t work</h2><p>Quipped is still running the version you had. Here’s what went wrong, to copy if you need help with it.</p><pre id="why" tabindex="0"></pre><div class="row"><button id="copy">Copy</button><button id="failok">Close</button></div></dialog>
 <dialog id="gone"><h2>Quipped has stopped</h2><p>Open Quipped.exe again to keep recording. You can close this window.</p></dialog>
 <main>
-  <div id="stage"><p id="empty">Loading clips…</p><video id="v" hidden playsinline preload="auto"></video></div>
-  <div id="track" hidden>
+  <div id="stage"><p id="empty">Loading clips…</p><video id="v" hidden playsinline preload="auto"></video><div id="stack" hidden></div></div>
+  <div id="tracks" hidden>
+  <div class="lane" id="lane2" data-n="3"></div>
+  <div class="lane" id="lane1" data-n="2"></div>
+  <div id="track">
     <div id="film"></div>
-    <div class="shade" id="s1"></div><div class="shade" id="s2"></div><div id="sel"></div>
-    <div id="head"></div>
+    <div class="shade" id="s1"></div><div class="shade" id="s2"></div><div id="sel"><em class="num" id="sellen"></em></div>
     <div class="grip" id="in" role="slider" tabindex="0" aria-label="Start of trim"></div>
     <div class="grip" id="out" role="slider" tabindex="0" aria-label="End of trim"></div>
+  </div>
+  <div class="lane low" id="lane0" data-n="1" hidden></div>
+  <div id="head"></div><div id="ghost" hidden></div>
   </div>
   <div id="ruler" aria-hidden="true" hidden></div>
   <div class="row" id="ctl" hidden>
     <button id="play" title="Plays from the white line (Space)">Play</button>
+    <button id="split" title="Cuts the clip at the white line (S)">Split</button>
+    <button id="del" title="Removes the chosen piece (Delete). Hold Shift to close the gap too." disabled>Delete</button>
+    <button id="undo" title="Ctrl+Z. Ctrl+Y goes forward again." disabled>Undo</button>
     <span class="gap"></span>
     <button id="setin" title="Start at the playhead (I)">Set start</button>
     <input class="time num" id="tin" aria-label="Start time" autocomplete="off">
     <input class="time num" id="tout" aria-label="End time" autocomplete="off">
     <button id="setout" title="End at the playhead (O)">Set end</button>
+  </div>
+  <div class="row" id="piece" role="group" aria-label="Chosen piece" hidden>
+    <label>Selected Video Opacity <input type="range" id="opacity" min="0" max="100" step="5" value="100"><span id="opacityv" class="num"></span></label>
+    <label>Fade in <input type="number" id="fadein" min="0" step="0.5" class="num">s</label>
+    <label>Fade out <input type="number" id="fadeout" min="0" step="0.5" class="num">s</label>
   </div>
   <div class="row" id="sound" role="group" aria-label="Volume"></div>
   <div class="row" id="save" hidden>
@@ -183,7 +248,7 @@ progress{flex:1;height:8px;accent-color:var(--red)}
     <button class="lit" id="go">Save edited clip</button>
     <button id="where" title="Shows the clip you just trimmed, or the open clip if you haven’t saved one yet">Show in folder</button>
   </div>
-  <div class="row" id="last"><div id="msg" role="status">Drag the red handles to trim, or the selection to move it. Double-click the timeline to play from there. Space plays, arrow keys step one frame, I and O set the start and end.</div>
+  <div class="row" id="last"><div id="msg" role="status">Drag the red handles to trim, or drag in another clip from the left to combine them. S cuts at the white line.</div>
     <progress id="bar" max="1" value="0" hidden></progress>
     <button id="stop" hidden>Cancel</button>
     <div id="outbox" hidden><label for="trimFolder">Output</label><input id="trimFolder" spellcheck="false" title="Where trimmed clips are saved"><button type="button" class="browse" aria-label="Browse for the output folder">…</button></div></div>
@@ -219,6 +284,7 @@ let clip=null, dur=0, a=0, b=0, fps=60, previewing=false, saved=null, busy=false
 const url=(p,o)=>p+'?'+new URLSearchParams(o);
 const fmt=t=>{t=Math.max(0,Math.round(t*1000)/1000);const m=Math.floor(t/60);return m+':'+(t-m*60).toFixed(3).padStart(6,'0')};
 const short=t=>{t=Math.floor(Math.max(0,t)+.0005);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}; // for the boxes
+const long=t=>t<1?t.toFixed(1)+' s':short(t); // how long a clip is
 const parse=s=>{const p=s.trim().split(':').map(Number);return p.length>3||!s.trim()||p.some(x=>!isFinite(x)||x<0)?NaN:p.reduce((x,y)=>x*60+y,0)};
 const lim=(x,lo,hi)=>Math.min(hi,Math.max(lo,x));
 const MIN=0.1,help=$('msg').textContent;
@@ -252,22 +318,34 @@ async function refresh(){
     im.alt='';im.dataset.key=key;if(im!==had)shot(im,url('frame',{clip:c.name,t:1,m:c.time}),'list',url('frame',{clip:c.name,t:0,m:c.time}));
     n.textContent=c.name.replace(/\.mp4$/i,'');
     s.textContent=(c.size/1048576).toFixed(c.size<1e7?1:0)+' MB · '+new Date(c.time).toLocaleDateString();
-    bt.append(im,n,s);bt.dataset.name=c.name;bt.setAttribute('aria-current',c.name===clip);bt.onclick=()=>load(c.name);li.append(bt);return li}));
+    bt.append(im,n,s);bt.dataset.name=c.name;bt.setAttribute('aria-current',c.name===clip);bt.onclick=()=>load(c.name);im.draggable=false;carry(bt,c.name);
+    const plus=document.createElement('button');plus.className='add';plus.textContent='+';plus.title='Add to the end of the bottom track';plus.setAttribute('aria-label','Add '+n.textContent+' to the timeline');plus.onclick=()=>add(c.name,0);
+    li.append(bt,plus);return li}));
   if(!d.clips.length)$('empty').textContent='No clips yet. Save one with your hotkey and it will show up here, ready to trim.';
   return d.clips;
 }
+const help2='Drag clips to move them, or their red edges to trim. S cuts, Delete removes, Ctrl+Z undoes. The bottom track shows in front.';
 function load(name){
-  if(busy||name===clip)return;
+  if(busy||!M&&name===clip)return;
+  const was=M?.clips.length;if(was)remember();
+  leave();open1(name);
+  if(was)say('Opened on its own. Press Undo to go back to your edit.');
+}
+let then=null; // what to put back once the clip has loaded, after an undo
+function open1(name,back=null){
+  then=back;
   clip=name;saved=null;previewing=false;dur=0;want=null;soundFor(name);
-  for(const x of $('list').querySelectorAll('button'))x.setAttribute('aria-current',x.dataset.name===name);
+  for(const x of $('list').querySelectorAll('[data-name]'))x.setAttribute('aria-current',x.dataset.name===name);
   say(help);$('empty').hidden=true;v.hidden=false;
-  for(const i of['track','ruler','ctl','save','outbox'])$(i).hidden=true;
+  for(const i of['tracks','ruler','ctl','save','outbox'])$(i).hidden=true;
   v.src=url('video',{clip:name});
   $('name').value=name.replace(/\.mp4$/i,'')+' trimmed';
 }
 v.onloadedmetadata=()=>{
-  dur=v.duration;a=0;b=dur;
-  for(const i of['track','ruler','ctl','save','outbox'])$(i).hidden=false;
+  if(M)return;
+  dur=v.duration;a=0;b=dur;if(then){a=lim(then.a,0,dur);b=lim(then.b,a,dur)}
+  for(const i of['setin','setout','tin','tout'])$(i).disabled=false;$('del').disabled=true;
+  for(const i of['tracks','ruler','ctl','save','outbox'])$(i).hidden=false;
   ruler();sizes();
   const n=12,film=[];$('film').replaceChildren(...Array.from({length:n},(_,i)=>{const im=new Image();im.alt='';im.draggable=false;film.push([im,url('frame',{clip,t:((i+.5)*dur/n).toFixed(2)})]);return im}));
   // Ahead of the clip list: this is what's being looked at.
@@ -276,25 +354,26 @@ v.onloadedmetadata=()=>{
 };
 v.onerror=()=>{if(clip)say('This clip can’t be played. It may be damaged or still being saved.',true)};
 function draw(){
+  if(M){drawEdit();return}
   if(!dur)return;
   const p=t=>t/dur*100+'%';
   $('in').style.left=p(a);$('out').style.left=p(b);
   $('s1').style.cssText='left:0;width:'+p(a);$('s2').style.cssText='right:0;width:'+p(dur-b);
   $('track').classList.toggle('cut',b-a<dur-.001);
-  $('sel').style.left=p(a);$('sel').style.width=p(b-a);
+  $('sel').style.left=p(a);$('sel').style.width=p(b-a);$('sellen').textContent=long(b-a);$('sellen').hidden=(b-a)/dur*$('track').clientWidth<44;
   for(const[i,t]of[['in',a],['out',b]]){const e=$(i);e.setAttribute('aria-valuemin',0);e.setAttribute('aria-valuemax',dur.toFixed(2));e.setAttribute('aria-valuenow',t.toFixed(2));e.setAttribute('aria-valuetext',fmt(t))}
   if(document.activeElement!==$('tin'))$('tin').value=short(a);
   if(document.activeElement!==$('tout'))$('tout').value=short(b);
   tick();
 }
 function tick(){
-  if(!dur)return;
-  const t=want??v.currentTime;
-  $('head').style.left=lim(t/dur,0,1)*100+'%';
+  if(!dur&&!M)return;
+  const t=cur(); // drawn just inside the clip at either end
+  $('head').style.left=`calc(${lim(t/span(),0,1)*100}% - ${t>=dur-.01&&t>0?2:0}px)`;
 }
 // Seeking waits for the last seek to land, so dragging stays responsive.
 let sent=null;
-function seek(t){want=lim(t,0,Math.max(0,dur-.001));if(!v.seeking)v.currentTime=sent=want;tick()}
+function seek(t){if(M){M.t=lim(t,0,Math.max(0,dur-.001));if(!M.playing)preview();tick();return}want=lim(t,0,Math.max(0,dur-.001));if(!v.seeking)v.currentTime=sent=want;tick()}
 v.onseeked=()=>{if(want!==null&&want!==sent)v.currentTime=sent=want;else want=null;tick()};
 let ticking=false;
 function loop(){ // runs only while playing
@@ -307,22 +386,24 @@ v.onplay=v.onpause=()=>{$('play').textContent=v.paused?'Play':'Pause'};
 // Plays from the line, wherever it is. Inside the selection it stops at the
 // selection's end, and from there it starts the selection over.
 function play(){
+  if(M){if(M.playing)halt();else playEdit();return}
   if(!v.paused){v.pause();previewing=false;return}
   const t=want??v.currentTime;
   if(Math.abs(t-b)<.05||t>=dur-.05)seek(a);
   const from=want??v.currentTime;
   previewing=from>=a-.002&&from<b;v.play();
 }
-function setIn(t){if(isFinite(t))a=lim(t,0,Math.max(0,b-MIN));draw()}
-function setOut(t){if(isFinite(t))b=lim(t,Math.min(dur,a+MIN),dur);draw()}
-$('play').onclick=play;v.onclick=play;
-$('setin').onclick=()=>setIn(want??v.currentTime);$('setout').onclick=()=>setOut(want??v.currentTime);
+function setIn(t){if(M){trimSel('in',t);return}if(isFinite(t))a=lim(t,0,Math.max(0,b-MIN));draw()}
+function setOut(t){if(M){trimSel('out',t);return}if(isFinite(t))b=lim(t,Math.min(dur,a+MIN),dur);draw()}
+$('play').onclick=play;v.onclick=play;$('stack').onclick=play;
+$('setin').onclick=()=>setIn(cur());$('setout').onclick=()=>setOut(cur());
 for(const[i,f]of[['tin',setIn],['tout',setOut]]){
-  $(i).onchange=e=>{const t=parse(e.target.value);e.target.blur();f(t);if(isFinite(t))seek(i==='tin'?a:b)};
+  $(i).onchange=e=>{const t=parse(e.target.value);e.target.blur();f(t);const c=chosen();if(isFinite(t)&&(c||!M))seek(i==='tin'?(c?c.start:a):(c?stop1(c)-.001:b))};
   $(i).onkeydown=e=>{if(e.key==='Enter')e.target.blur()};$(i).onblur=()=>setTimeout(draw);
 }
-const at=e=>{const r=$('track').getBoundingClientRect();return (e.clientX-r.left)/r.width*dur};
-$('track').onpointerdown=e=>{
+const at=e=>{const r=$('tracks').getBoundingClientRect();return (e.clientX-r.left)/r.width*span()};
+$('tracks').onpointerdown=e=>{if(M)laneDown(e);else handleDown(e)};
+function handleDown(e){
   if(e.button)return;
   // The handles, the playhead and a trimmed selection can each be dragged.
   // Anywhere else, the playhead jumps to the pointer and follows it.
@@ -356,41 +437,45 @@ $('track').onpointerdown=e=>{
     if(playing&&(kind==='head'||kind==='sel')){const t=want??v.currentTime;previewing=(wasPreview||inside)&&t>=a&&t<b;if(v.paused&&!(inside&&t>=b-.02))v.play()}
   };
   e.preventDefault();
-};
-$('track').addEventListener('mousedown',e=>e.preventDefault());
+}
+$('tracks').addEventListener('mousedown',e=>e.preventDefault());
 // The times under the timeline, as many as fit comfortably.
 function ruler(){
-  const w=$('ruler').clientWidth;if(!dur||!w)return;
-  const step=[1,2,5,10,15,30,60,120,300,600].find(x=>x/dur*w>=52)||1200;
+  const w=$('ruler').clientWidth,len=span();if(!len||!w)return;
+  const step=[1,2,5,10,15,30,60,120,300,600].find(x=>x/len*w>=52)||1200;
   const small=step/({1:2,2:2,5:5,10:5,15:3,30:3,60:4,120:4,300:5,600:5}[step]||4),out=[];
-  for(let n=0,t=0;t<=dur+.01;t=++n*small){
+  for(let n=0,t=0;t<=len+.01;t=++n*small){
     const big=Math.abs(t/step-Math.round(t/step))<1e-6,e=document.createElement(big?'b':'i');
-    e.style.left=Math.min(t/dur,1)*100+'%';if(big)e.dataset.t=short(t);out.push(e);
+    e.style.left=Math.min(t/len,1)*100+'%';if(big)e.dataset.t=short(t);out.push(e);
   }
   $('ruler').replaceChildren(...out);
 }
 new ResizeObserver(ruler).observe($('ruler'));
 // It works like the timeline above it: click, drag or double-click.
-$('ruler').onpointerdown=e=>$('track').onpointerdown(e);
+$('ruler').onpointerdown=e=>$('tracks').onpointerdown(e);
 $('ruler').onmousedown=e=>e.preventDefault();
-$('ruler').ondblclick=e=>$('track').dispatchEvent(new MouseEvent('dblclick',{clientX:e.clientX}));
+$('ruler').ondblclick=e=>$('tracks').dispatchEvent(new MouseEvent('dblclick',{clientX:e.clientX}));
 // Double-click plays from that spot, stopping at the selection's end if inside it.
-$('track').addEventListener('dblclick',e=>{
+$('tracks').addEventListener('dblclick',e=>{
   if(!dur)return;
+  if(M){halt();seek(at(e));playEdit();return}
   const t=lim(at(e),0,dur);
   seek(t);previewing=t>=a&&t<b;v.play();
 });
 addEventListener('keydown',e=>{
-  if(!dur||e.ctrlKey||e.altKey||e.metaKey)return;
   const t=e.target,tag=t.tagName;
+  if(e.ctrlKey&&!e.altKey&&/^[zy]$/i.test(e.key)&&!/^(text|number)$/.test(t.type||'')&&!document.querySelector('dialog[open]')){(e.key.toLowerCase()==='y'||e.shiftKey?redo:undo)();e.preventDefault();return}
+  if(!dur||e.ctrlKey||e.altKey||e.metaKey)return;
   const box=t.type==='checkbox';
   if(tag==='INPUT'&&!box||tag==='SELECT'||document.querySelector('dialog[open]'))return;
   if(e.key===' '&&(tag==='BUTTON'||box))return;
   const dir={ArrowLeft:-1,ArrowRight:1}[e.key];
   if(dir){
     const d=dir*(e.shiftKey?1:1/fps);
-    if(t.id==='in'){setIn(a+d);seek(a)}else if(t.id==='out'){setOut(b+d);seek(b)}else{v.pause();seek((want??v.currentTime)+d)}
+    if(t.id==='in'){setIn(a+d);seek(a)}else if(t.id==='out'){setOut(b+d);seek(b)}else{if(M)halt();else v.pause();seek(cur()+d)}
   }else if(e.key===' ')play();
+  else if(/^s$/i.test(e.key))split();
+  else if(M&&/^(Delete|Backspace)$/.test(e.key))remove(e.shiftKey);
   else if(/^i$/i.test(e.key))$('setin').click();
   else if(/^o$/i.test(e.key))$('setout').click();
   else return;
@@ -398,14 +483,16 @@ addEventListener('keydown',e=>{
 });
 function working(on){busy=on;$('go').disabled=on;$('bar').hidden=$('stop').hidden=!on;$('bar').value=0}
 $('go').onclick=async()=>{
-  v.pause();working(true);say('Saving…');
+  if(M&&!M.clips.length){say('There’s nothing on the timeline yet.',true);return}
+  if(M)halt();else v.pause();working(true);say('Saving…');
   try{
-    await api('trim',{clip,start:a,end:b,name:$('name').value,gains:Object.fromEntries(sounds.map(x=>[x.track,x.gain])),height:+$('size').value});
+    if(M)await api('render',{name:$('name').value,height:+$('size').value,items:M.clips.map(({id,...c})=>c)});
+    else await api('trim',{clip,start:a,end:b,name:$('name').value,gains:Object.fromEntries(sounds.map(x=>[x.track,x.gain])),height:+$('size').value});
     for(;;){
       await new Promise(r=>setTimeout(r,250));
       const j=await api('job');$('bar').value=j.progress;
       if(j.state==='running')continue;
-      if(j.state==='done'){await refresh();say('Saved “'+j.file+'” to the output folder. The original is unchanged.');saved=j.file}
+      if(j.state==='done'){await refresh();say('Saved “'+j.file+'” to the output folder. '+(M?'The originals are unchanged.':'The original is unchanged.'));saved=j.file}
       else if(j.state==='cancelled')say('Cancelled. Nothing was saved.');
       else say(j.error||'The clip wasn’t saved.',true);
       break;
@@ -416,26 +503,32 @@ $('go').onclick=async()=>{
 // ---------- volume ----------
 // The video plays its own first track until a volume changes. Then the separate
 // tracks play alongside it, each through its own volume, kept in step with it.
-let sounds=[],mixed=true,audio=null,split=false;
+// One slider for each sound track.
+function volumes(list,onchange){
+  $('sound').replaceChildren(...list.map(x=>{
+    const l=document.createElement('label'),n=document.createElement('span'),i=document.createElement('input'),b=document.createElement('button');
+    n.textContent=x.name;n.title=x.name;i.type='range';i.min=0;i.max=200;i.step=5;i.value=100;i.setAttribute('aria-label',x.name+' volume');
+    const show=()=>{const g=x.gain;i.value=g*100;b.textContent=Math.round(g*100)+'%';b.className=g===1?'num':'num set';b.title=g===1?'Mute':'Back to 100%';};
+    const set=g=>{x.gain=g;show();onchange(x)};
+    i.oninput=()=>set(i.value/100);i.onpointerup=()=>i.blur();b.type='button';b.onclick=e=>{e.preventDefault();set(x.gain===1?0:1)};
+    l.append(n,i,b);show();return l}));
+}
+let sounds=[],mixed=true,audio=null,apart=false;
 async function soundFor(name){
   for(const x of sounds)if(x.el){x.el.pause();x.el.removeAttribute('src');x.el.load();x.node.disconnect();x.amp.disconnect()}
-  sounds=[];mixed=true;split=false;v.muted=false;$('sound').replaceChildren();
+  sounds=[];mixed=true;apart=false;v.muted=false;$('sound').replaceChildren();$('sound').dataset.key='';
   if(!name)return;
   let d;
   try{d=await api(url('tracks',{clip:name}))}catch{return}
   if(clip!==name)return;
   mixed=d.mixed;sounds=d.tracks.map(t=>({track:t.track,name:t.name,gain:1}));
-  $('sound').replaceChildren(...sounds.map(x=>{
-    const l=document.createElement('label'),n=document.createElement('span'),i=document.createElement('input'),b=document.createElement('button');
-    n.textContent=x.name;n.title=x.name;i.type='range';i.min=0;i.max=200;i.step=5;i.value=100;i.setAttribute('aria-label',x.name+' volume');
-    const set=g=>{x.gain=g;i.value=g*100;b.textContent=Math.round(g*100)+'%';b.className=g===1?'num':'num set';b.title=g===1?'Mute':'Back to 100%';if(x.amp)x.amp.gain.value=g;mixing()};
-    i.oninput=()=>set(i.value/100);i.onpointerup=()=>i.blur();b.type='button';b.onclick=e=>{e.preventDefault();set(x.gain===1?0:1)};
-    x.set=set;l.append(n,i,b);b.textContent='100%';b.className='num';b.title='Mute';return l}));
+  for(const x of sounds)if(then?.gains?.[x.track]!==undefined)x.gain=then.gains[x.track];
+  volumes(sounds,x=>{if(x.amp)x.amp.gain.value=x.gain;mixing()});
   mixing();
 }
 function mixing(){
   const need=sounds.some(x=>x.gain!==1)||(!mixed&&sounds.length>1);
-  if(need===split)return;
+  if(need===apart)return;
   if(need){
     audio??=new AudioContext();
     for(const x of sounds)if(!x.el){
@@ -443,11 +536,11 @@ function mixing(){
       x.node=audio.createMediaElementSource(x.el);x.amp=audio.createGain();x.amp.gain.value=x.gain;x.node.connect(x.amp).connect(audio.destination);
     }
   }
-  split=need;v.muted=need;follow(true);
+  apart=need;v.muted=need;follow(true);
 }
 // Keeps the separate tracks in step: small drift by nudging speed, big by jumping.
 function follow(jump){
-  if(!split){for(const x of sounds)if(x.el&&!x.el.paused)x.el.pause();return}
+  if(!apart){for(const x of sounds)if(x.el&&!x.el.paused)x.el.pause();return}
   if(audio.state==='suspended'&&!v.paused)audio.resume();
   const run=!v.paused&&!v.seeking&&v.readyState>2;
   const t0=performance.now();
@@ -460,20 +553,27 @@ function follow(jump){
   }
 }
 for(const e of['play','playing','pause','seeked','waiting','ended'])v.addEventListener(e,()=>follow(true));
-setInterval(()=>{if(split&&!v.paused)follow(false)},200);
+setInterval(()=>{if(apart&&!v.paused)follow(false)},200);
 
+/*timeline.js*/
 // Smaller sizes than the clip's own.
 let size=0;
 function sizes(){
-  const h=v.videoHeight,all=[2160,1440,1080,720,480].filter(x=>x<h);
+  const h=M?canvas()[1]:v.videoHeight,all=[2160,1440,1080,720,480].filter(x=>x<h);
   $('size').replaceChildren(new Option('Original ('+h+'p)',0),...all.map(x=>new Option(x+'p',x)));
   $('size').value=all.includes(size)?size:0;
 }
 $('size').onchange=e=>{e.target.blur();size=+e.target.value;say(size?'Saves at '+size+'p.':'Keeps the original resolution.')};
 $('stop').onclick=()=>api('cancel',{}).catch(()=>{});
-$('where').onclick=()=>api('reveal',{clip:saved||clip,trimmed:!!saved}).catch(e=>say(e.message,true));
-addEventListener('focus',()=>{if(!busy)refresh().then(c=>{if(!clip&&c.length)load(c[0].name)}).catch(e=>say(e.message,true))});
-refresh().then(c=>{if(c.length&&!clip)load(c[0].name)}).catch(e=>say(e.message,true));
+$('where').onclick=()=>api('reveal',{clip:saved||clip||chosen()?.clip||M?.clips[0]?.clip,trimmed:!!saved}).catch(e=>say(e.message,true));
+addEventListener('focus',()=>{if(!busy)refresh().then(c=>{if(!clip&&!M&&c.length)load(c[0].name)}).catch(e=>say(e.message,true))});
+(async()=>{
+  const c=await refresh(),p=await api('project').catch(()=>null);
+  if(clip||M||!c.length)return;
+  // Carry on with an unfinished edit, if its clips are all still there.
+  if(p?.clips?.length&&p.clips.every(x=>c.some(y=>y.name===x.clip))){const{name,...rest}=p;resume(rest);$('name').value=name||''}
+  else load(c[0].name);
+})().catch(e=>say(e.message,true));
 
 // ---------- controls and settings ----------
 const act=(a,b)=>api('do/'+a,b===undefined?null:b);
@@ -578,8 +678,9 @@ $('apply').onclick=async()=>{
   }catch(e){setDirty(true);setMsg(e.message,true)}
 };
 function empty(){
+  leave();
   clip=null;soundFor(null);dur=0;v.removeAttribute('src');v.load();v.hidden=true;$('empty').hidden=false;
-  for(const i of['track','ruler','ctl','save','outbox'])$(i).hidden=true;
+  for(const i of['tracks','ruler','ctl','save','outbox'])$(i).hidden=true;
 }
 function note(t,bad){$('hint').textContent=t;$('hint').className=bad?'bad':'';flash=Date.now()+6000}
 const press=(id,a)=>{$(id).onclick=async()=>{$(id).disabled=true;try{await act(a)}catch(e){note(e.message,true)}$(id).disabled=false;poll()}};
@@ -593,28 +694,11 @@ $('failed').onclose=()=>act('dismiss').catch(()=>{});
 function stopped(){document.title='Quipped (stopped)';if(!$('gone').open)$('gone').showModal()}
 function show(){
   $('dot').className=S.on?'on':'';$('status').textContent=S.status;
-  const u=S.usage,pc=x=>x>0&&x<1?'<1%':Math.round(x)+'%',fps0=S.config.fps,slow=S.rate>=0&&S.rate<fps0*.95;
-  $('use').hidden=!u||!u.memoryMB;
-  if(u&&u.memoryMB){
-    const eng={VideoEncode:'Video encoding (separate chip)','3D':'3D',Copy:'Copying',VideoDecode:'Video decoding',VideoProcessing:'Video processing'};
-    $('mb').textContent=u.memoryMB.toLocaleString()+' MB RAM'+(u.resting?' · GPU idle':u.gpu>=0?' · '+pc(u.gpu)+' of GPU':'');
-    $('rate').textContent=S.rate>=0&&!u.resting?' · '+Math.round(S.rate)+'/'+fps0+' fps':'';$('rate').className=slow?'slow':'';
-    const t=['Quipped and its recorder, not counting this window.'];
-    if(u.resting)t.push('','The graphics card is idle, so its use and the frame rate are hidden. They come back when a game is running.');
-    else if(u.gpu<0)t.push('GPU use isn’t available right now.');
-    else{
-      t.push('','GPU: the share of the card’s 3D power used, which is what games need.');
-      t.push(u.clock?'Busy '+pc(u.raw)+' of the time at '+u.clock+' of '+u.maxClock+' MHz.':'Not adjusted for the card’s current speed.');
-      const e=Object.entries(u.engines||{}).sort((x,y)=>y[1]-x[1]);
-      if(e.length)t.push('','How busy each part is:',...e.map(([k,x])=>'  '+(eng[k]||k)+' '+pc(x)));
-    }
-    if(S.rate>=0&&!u.resting)t.push('',slow?'Recording is falling behind. Try a lower frame rate or bitrate.':'Recording is keeping up.');
-    const tip=t.join('\n');if($('tip').textContent!==tip)$('tip').textContent=tip; // our own box, so updating it doesn't make it blink
-  }
+  const mb=S.usage?.memoryMB;$('use').hidden=!mb;if(mb)$('use').textContent=mb.toLocaleString()+' MB RAM';
   $('toggle').textContent=S.on?'Stop buffering':'Start buffering';$('saveclip').disabled=!S.on;
   if(Date.now()>flash){
     $('hint').className=S.hotkeyOK?'':'bad';
-    $('hint').textContent=!S.hotkeyOK?S.config.hotkey+' is used by another app. Pick another hotkey on the right.':(S.updated?'Updated. ':'')+(S.on?'Press '+S.config.hotkey+' any time to save a clip.':'Closing this window quits Quipped.');
+    $('hint').textContent=!S.hotkeyOK?S.config.hotkey+' is used by another app. Pick another hotkey on the right.':(S.updated?'Updated. ':'')+(S.on?'Press '+S.config.hotkey+' any time to save a clip.':S.config.minimizeToTray?'Closing this window keeps Quipped in the system tray.':'Closing this window quits Quipped.');
   }
   $('splitnote').hidden=!S.splitProblem;$('splitnote').textContent=S.splitProblem||'';
   const can=S.canUpdate||!!S.newVersion,dl=can&&!S.canUpdate;
@@ -640,7 +724,7 @@ async function poll(){
     if(S.saveError)note(S.saveError,true);
     else{
       note('Saved '+S.saved);
-      const untouched=!clip||(!busy&&v.paused&&a===0&&b===dur&&!v.currentTime);
+      const untouched=!M&&(!clip||(!busy&&v.paused&&a===0&&b===dur&&!v.currentTime));
       await refresh();if(untouched)load(S.saved);
     }
   }
@@ -648,15 +732,17 @@ async function poll(){
 }
 // Report a new size soon after it settles, in case the window closes next.
 let settle=0;addEventListener('resize',()=>{clearTimeout(settle);settle=setTimeout(()=>{poll()},150)});
+// A button clicked with the mouse lets go of the keyboard, so Space goes on to play.
+addEventListener('click',e=>{if(e.detail)e.target.closest?.('main button,#list button')?.blur()});
 // This is an app, not a web page: no browser menus.
 addEventListener('contextmenu',e=>e.preventDefault(),true);
-// Closing the window quits Quipped; it works out for itself if this was a reload.
+// Closing the window leaves Quipped in the tray, or quits it if that's off. It works out for itself if this was a reload.
 addEventListener('pagehide',()=>navigator.sendBeacon('do/closed',page));
 // Tell Quipped at once when the window is minimised, so it can go to the tray.
 document.addEventListener('visibilitychange',()=>{poll()});
 // After five minutes in the tray with nothing half done, close the page to free
 // its memory. The tray icon opens a fresh one.
-setInterval(()=>{if(S?.inTray>300&&!busy&&!dirty&&!S.updating&&a===0&&b===dur&&sounds.every(x=>x.gain===1))act('park').catch(()=>{})},30000);
+setInterval(()=>{if(S?.inTray>300&&!busy&&!dirty&&!S.updating&&(M?!M.playing:a===0&&b===dur&&sounds.every(x=>x.gain===1)))act('park').catch(()=>{})},30000);
 poll();setInterval(()=>{poll()},1000);
 </script>
 </body>

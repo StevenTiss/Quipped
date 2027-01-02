@@ -19,7 +19,6 @@ var t0 = time.Now()
 
 func now() float64                 { return time.Since(t0).Seconds() + 1000 }
 func ownTree(cmd *exec.Cmd) func() { return func() {} }
-func encoderChosen(p pipeline)     {}
 func hide(cmd *exec.Cmd)           {}
 
 func captureSource(c Config) string {

@@ -3,9 +3,11 @@ package main
 // The main window is a web page served only to this PC and shown in an app-style
 // browser window: controls on top, clips on the left, the editor in
 // the middle, settings on the right. FFmpeg does the cutting; originals are never changed.
+// timeline.js is the part of the page for edits on three tracks, and render.go saves them.
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"crypto/rand"
 	_ "embed"
@@ -30,6 +32,9 @@ import (
 //go:embed editor.html
 var editorPage []byte
 
+//go:embed timeline.js
+var timelineScript []byte
+
 type Editor struct {
 	settings func() (cfg Config, ffmpeg string)
 	reveal   func(file string)
@@ -48,6 +53,9 @@ type Editor struct {
 	slots    chan struct{} // limits how many frame grabs run at once
 	job      trimJob
 	cancel   context.CancelFunc
+
+	projectFile string // where an unfinished edit is kept
+	unsaved     []byte // and its latest contents
 }
 
 type trimJob struct {
@@ -109,7 +117,7 @@ func (e *Editor) url() (string, error) {
 			return
 		}
 		rw.Header().Set("Content-Type", "text/html; charset=utf-8")
-		rw.Write(editorPage)
+		rw.Write(bytes.Replace(editorPage, []byte("/*timeline.js*/"), timelineScript, 1))
 	})
 	m.HandleFunc(prefix+"clips", e.clips)
 	m.HandleFunc(prefix+"state", func(rw http.ResponseWriter, r *http.Request) {
@@ -136,6 +144,8 @@ func (e *Editor) url() (string, error) {
 	m.HandleFunc(prefix+"audio", e.audio)
 	m.HandleFunc(prefix+"job", e.jobStatus)
 	m.HandleFunc(prefix+"trim", e.post(e.trim))
+	m.HandleFunc(prefix+"render", e.post(e.render))
+	m.HandleFunc(prefix+"project", e.project)
 	m.HandleFunc(prefix+"cancel", e.post(e.cancelTrim))
 	m.HandleFunc(prefix+"reveal", e.post(e.show))
 	srv := &http.Server{ReadHeaderTimeout: 10 * time.Second, Handler: http.HandlerFunc(func(rw http.ResponseWriter, r *http.Request) {
@@ -194,7 +204,7 @@ func (e *Editor) post(h http.HandlerFunc) http.HandlerFunc {
 			http.Error(rw, "POST only", http.StatusMethodNotAllowed)
 			return
 		}
-		r.Body = http.MaxBytesReader(rw, r.Body, 1<<16)
+		r.Body = http.MaxBytesReader(rw, r.Body, 1<<20)
 		h(rw, r)
 	}
 }
@@ -381,33 +391,47 @@ func (e *Editor) trim(rw http.ResponseWriter, r *http.Request) {
 		fail("that size can't be used")
 		return
 	}
+	cfg, ff := e.settings()
+	if err := e.start(func(ctx context.Context) (string, error) { return e.runTrim(ctx, ff, src, cfg.TrimFolder, q) }); err != nil {
+		fail(err.Error())
+		return
+	}
+	reply(rw, true)
+}
+
+// start saves a clip in the background, one at a time.
+func (e *Editor) start(save func(context.Context) (file string, err error)) error {
 	e.mu.Lock()
 	defer e.mu.Unlock()
 	if e.job.State == "running" {
-		fail("another clip is still being saved")
-		return
+		return errors.New("another clip is still being saved")
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	e.cancel = cancel
 	e.job = trimJob{State: "running"}
-	cfg, ff := e.settings()
 	go func() {
 		defer cancel()
-		file, err := e.runTrim(ctx, ff, src, cfg.TrimFolder, q)
+		file, err := save(ctx)
 		e.mu.Lock()
 		defer e.mu.Unlock()
 		switch {
 		case err == nil:
 			e.job = trimJob{State: "done", Progress: 1, File: filepath.Base(file)}
-			log.Printf("trimmed %s", file)
+			log.Printf("saved edit %s", file)
 		case ctx.Err() != nil:
 			e.job = trimJob{State: "cancelled"}
 		default:
 			e.job = trimJob{State: "failed", Error: err.Error()}
-			log.Printf("trim: %v", err)
+			log.Printf("edit: %v", err)
 		}
 	}()
-	reply(rw, true)
+	return nil
+}
+
+func (e *Editor) progress(p float64) {
+	e.mu.Lock()
+	e.job.Progress = min(p, 0.99)
+	e.mu.Unlock()
 }
 
 func (e *Editor) runTrim(ctx context.Context, ff, src, dir string, q trimRequest) (string, error) {
@@ -422,12 +446,6 @@ func (e *Editor) runTrim(ctx context.Context, ff, src, dir string, q trimRequest
 	part := filepath.Join(tmp, "out.mp4")
 	sound := soundArgs(clipSound(ctx, ff, src), q.Gains)
 	// Encode again rather than copy: a copied video can only begin at a keyframe.
-	encoders := [][]string{
-		{"-c:v", "h264_nvenc", "-preset", "p5", "-rc", "vbr", "-cq", "20", "-b:v", "0"},
-		{"-c:v", "h264_amf", "-quality", "quality", "-rc", "cqp", "-qp_i", "19", "-qp_p", "21"},
-		{"-c:v", "h264_qsv", "-preset", "medium", "-global_quality", "20"},
-		{"-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-pix_fmt", "yuv420p"},
-	}
 	for _, enc := range encoders {
 		args := []string{"-hide_banner", "-loglevel", "error", "-nostdin", "-y",
 			"-ss", secs(q.Start), "-i", src, "-t", secs(q.End - q.Start), "-map", "0:v:0"}
@@ -438,7 +456,7 @@ func (e *Editor) runTrim(ctx context.Context, ff, src, dir string, q trimRequest
 			args = append(args, "-vf", fmt.Sprintf(`scale=-2:min(ih\,%d):flags=lanczos`, q.Height))
 		}
 		args = append(args, "-movflags", "+faststart", "-progress", "pipe:1", part)
-		if err = e.runFFmpeg(ctx, ff, args, q.End-q.Start); err == nil {
+		if err = e.runFFmpeg(ctx, ff, args, func(t float64) { e.progress(t / (q.End - q.Start)) }); err == nil {
 			break
 		}
 		if ctx.Err() != nil {
@@ -457,7 +475,7 @@ func (e *Editor) runTrim(ctx context.Context, ff, src, dir string, q trimRequest
 	return dst, os.Rename(part, dst)
 }
 
-func (e *Editor) runFFmpeg(ctx context.Context, ff string, args []string, total float64) error {
+func (e *Editor) runFFmpeg(ctx context.Context, ff string, args []string, report func(seconds float64)) error {
 	cmd := exec.CommandContext(ctx, ff, args...)
 	hide(cmd)
 	tree := make(chan func(), 1)
@@ -476,13 +494,7 @@ func (e *Editor) runFFmpeg(ctx context.Context, ff string, args []string, total 
 	for sc.Scan() {
 		if v, ok := strings.CutPrefix(sc.Text(), "out_time_us="); ok {
 			if us, err := strconv.ParseFloat(v, 64); err == nil && us > 0 {
-				p := us / 1e6 / total
-				if p > 0.99 {
-					p = 0.99
-				}
-				e.mu.Lock()
-				e.job.Progress = p
-				e.mu.Unlock()
+				report(us / 1e6)
 			}
 		}
 	}

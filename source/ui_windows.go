@@ -51,25 +51,20 @@ func (a *App) pageState() any {
 	recordWindow()
 	tray := inTray()
 	n, _, _ := pMetrics.Call(80)
-	cfg, rate := a.live.Load().(liveSettings).cfg, -1.0
-	if a.on.Load() {
-		rate = recording.perSecond(now(), cfg.FPS)
-	}
 	return struct {
 		pageInfo
-		On        bool    `json:"on"`
-		Status    string  `json:"status"`
-		HotkeyOK  bool    `json:"hotkeyOK"`
-		CanUpdate bool    `json:"canUpdate"`
-		Startup   bool    `json:"startup"`
-		Displays  int     `json:"displays"`
-		InTray    int     `json:"inTray"` // seconds
-		Split     string  `json:"splitProblem"`
-		Usage     Usage   `json:"usage"`
-		Rate      float64 `json:"rate"`
-		Config    Config  `json:"config"`
+		On        bool   `json:"on"`
+		Status    string `json:"status"`
+		HotkeyOK  bool   `json:"hotkeyOK"`
+		CanUpdate bool   `json:"canUpdate"`
+		Startup   bool   `json:"startup"`
+		Displays  int    `json:"displays"`
+		InTray    int    `json:"inTray"` // seconds
+		Split     string `json:"splitProblem"`
+		Usage     Usage  `json:"usage"`
+		Config    Config `json:"config"`
 	}{page.get(), a.on.Load(), a.text.Load().(string), a.hotkeyOK.Load(), canUpdate(), startupOn(),
-		int(n), tray, splitText(), currentUsage(tray == 0 && !minimised()), rate, cfg}
+		int(n), tray, splitText(), currentUsage(tray == 0 && !minimised()), a.live.Load().(liveSettings).cfg}
 }
 
 // ---------- running page requests on the window thread ----------
@@ -92,8 +87,6 @@ func runCalls() {
 }
 
 func splitText() string { s, _ := splitProblem.Load().(string); return s }
-
-func encoderChosen(p pipeline) { lastPipeline.Store(p) }
 
 func (a *App) pageAction(action string, body []byte) (any, error) {
 	switch action {

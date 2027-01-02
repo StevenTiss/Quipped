@@ -5,8 +5,9 @@ Keeps the last few minutes of your screen and sound in memory. Press a hotkey to
 - **Alt+F10** saves a clip to `Videos\Quipped`.
 - Open the app, or click its tray icon, for the controls, settings and clip editor.
 - Recordings go to the **Recordings** folder and trimmed clips to the **Output** folder. Trimming leaves the original alone.
+- Drag more clips from the list onto the three tracks to combine them. Each piece can be moved, trimmed, split, faded and made see-through. Where pieces overlap, the bottom track shows in front and all of their sound plays. An unfinished edit is kept until you open a clip on its own.
 - The window is a page (`editor.html`) served only to this PC and shown by Microsoft Edge.
-- Minimizing the window keeps recording, and puts it in the tray if **Minimize to system tray** is on. Closing it quits.
+- With **Minimize to system tray** on, minimizing or closing the window keeps recording in the tray. To quit, right-click the tray icon. With it off, closing the window quits.
 - Settings are stored in `%APPDATA%\Quipped\settings.json`. Edits there apply when you save the file.
 
 ## Settings worth knowing

@@ -223,6 +223,7 @@ func main() {
 	dir = settingsDir(dir)
 	os.MkdirAll(dir, 0o755)
 	app.cfgPath, app.logPath = filepath.Join(dir, "settings.json"), filepath.Join(dir, "log.txt")
+	editor.projectFile = filepath.Join(dir, "unfinished-edit.json")
 	log.SetOutput(&cappedLog{path: app.logPath})
 	log.Print("---- started")
 	leftover := siblingPath("old") // worked out before the app takes its new name

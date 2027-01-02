@@ -68,7 +68,6 @@ func (e *Engine) probe(ctx context.Context) (pipeline, error) {
 		msg, err := e.try(ctx, p)
 		if err == nil {
 			log.Printf("encoder: %s", p.name)
-			encoderChosen(p)
 			return p, nil
 		}
 		if ctx.Err() != nil {
@@ -179,12 +178,11 @@ func (e *Engine) runCapture(parent context.Context, p pipeline) error {
 	ctx, cancel := context.WithCancel(parent)
 	defer cancel()
 	args := append(captureArgs(e.cfg, p), "-bsf:v", "dump_extra=freq=keyframe",
-		"-flush_packets", "1", "-progress", "pipe:2", "-stats_period", "1", "-f", "mpegts", "pipe:1")
+		"-flush_packets", "1", "-f", "mpegts", "pipe:1")
 	cmd := exec.CommandContext(ctx, e.ffmpeg, args...)
 	hide(cmd)
 	var errOut tailWriter
-	recording.reset()
-	cmd.Stderr = &progressFilter{meter: &recording, errs: &errOut}
+	cmd.Stderr = &errOut
 	out, err := cmd.StdoutPipe()
 	if err != nil {
 		return err

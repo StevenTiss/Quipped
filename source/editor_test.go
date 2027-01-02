@@ -29,11 +29,9 @@ func TestServeEditor(t *testing.T) {
 	c.OutputFolder = dir
 	c.TrimFolder = dir + "/Output"
 	e := Editor{settings: func() (Config, string) { return c, ff }, reveal: func(f string) { os.WriteFile(dir+"/revealed", []byte(f), 0o644) }}
-	rate, clock := 60.0, 450
 	on, info := true, map[string]any{"saveCount": 0, "saved": "", "saveError": "", "updating": "", "updateError": "", "updated": false}
 	e.state = func() any {
-		clock += 15 // so the figures change while they are being read
-		m := map[string]any{"on": on, "status": "Buffering last 2 min · NVIDIA (GPU)", "hotkeyOK": true, "canUpdate": os.Getenv("QUIPPED_RELEASE") == "", "newVersion": os.Getenv("QUIPPED_RELEASE"), "startup": true, "displays": 2, "splitProblem": os.Getenv("QUIPPED_SPLIT"), "usage": Usage{512, 2.1, 9.8, clock, 2100, map[string]float64{"VideoEncode": 81, "3D": 9.8}, clock > 600 && clock < 700}, "rate": rate, "config": c}
+		m := map[string]any{"on": on, "status": "Buffering last 2 min · NVIDIA (GPU)", "hotkeyOK": true, "canUpdate": os.Getenv("QUIPPED_RELEASE") == "", "newVersion": os.Getenv("QUIPPED_RELEASE"), "startup": true, "displays": 2, "splitProblem": os.Getenv("QUIPPED_SPLIT"), "usage": Usage{512}, "config": c}
 		for k, v := range info {
 			m[k] = v
 		}
@@ -43,7 +41,6 @@ func TestServeEditor(t *testing.T) {
 		switch a {
 		case "toggle":
 			on = !on
-			rate = 41.3
 		case "browse":
 			return `D:\Clips`, nil
 		case "mics":
